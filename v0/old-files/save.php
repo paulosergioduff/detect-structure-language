@@ -2,7 +2,7 @@
 
 $servername = "localhost";
 $username = "root";
-$password = "";
+$password = "[REDACTED]";
 $dbname = "ml_structure";
 
 $getSentence = $_GET['sentence'];
