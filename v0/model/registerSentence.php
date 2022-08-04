@@ -10,7 +10,7 @@ function registerNewSentence($getSentence){
   ### VERIFICAR POSSIBILIDADE DE INJEÇÃO DE DEPENDÊNCIA ABAIXO
     $servername = "localhost";
     $targetname = "root";
-    $password = $_ENV['APP_ENV'];
+    $password = "[REDACTED]";
     $dbname = "ml_structure";
 
 
