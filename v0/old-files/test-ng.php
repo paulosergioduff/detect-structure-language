@@ -2,17 +2,8 @@
 
 $palavraChave = $_GET['palavra'];
 
-$servername = "localhost";
-$username = "root";
-$password = $_ENV['APP_ENV'];
-$dbname = "ml_structure";
-
-// Create connection
-$conn = new mysqli($servername, $username, $password, $dbname);
-// Check connection
-if ($conn->connect_error) {
-  die("Connection failed: " . $conn->connect_error);
-}
+require_once __DIR__ . '/../model/conn.php';
+$conn = createDatabaseConnection();
 
 
 // Esse código trará algum problema de dependência para a arquitetura por compartilhar a constante str_replace

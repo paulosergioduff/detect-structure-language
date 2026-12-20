@@ -7,24 +7,9 @@
 
 function registerNewSentence($getSentence){
 
-  ### VERIFICAR POSSIBILIDADE DE INJEÇÃO DE DEPENDÊNCIA ABAIXO
-    $servername = "localhost";
-    $targetname = "root";
-    $password = "[REDACTED]";
-    $dbname = "ml_structure";
-
-
-
-    // Create connection
-    $conn = new mysqli($servername, $targetname, $password, $dbname);
-    // Check connection
-    if ($conn->connect_error) {
-      die("Connection failed: " . $conn->connect_error);
-    }
-
-    $mysqli = new mysqli('localhost', 'root', '[REDACTED]', 'ml_structure');
-  ### VERIFICAR POSSIBILIDADE DE INJEÇÃO DE DEPENDÊNCIA ACIMA
-
+    require_once __DIR__ . '/conn.php';
+    $conn = createDatabaseConnection();
+    $mysqli = $conn;
 
         $familySentence = substr_count($getSentence, " ") + 1;
         $target = $getSentence;
