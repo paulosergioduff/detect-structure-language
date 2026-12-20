@@ -1,0 +1,12 @@
+[package]
+name = "hard-english-processor"
+version = "0.1.0"
+edition = "2021"
+[lib]
+name = "structure_analysis"
+
+[dependencies]
+regex = "1.12"
+rusqlite = { version = "0.41", features = ["bundled"] }
+encoding_rs = "0.8"
+libxml = "0.3.28"

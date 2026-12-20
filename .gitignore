@@ -4,3 +4,27 @@
 .env
 .env.*
 !.env.example
+
+# Generated corpus database and SQLite sidecars
+v1/data/*.sqlite
+v1/data/*.sqlite-shm
+v1/data/*.sqlite-wal
+
+# Generated full-series corpus exports and database
+v1/data/*.tsv
+v1/data/processing.ok
+v1/data/series-corpus.sqlite*
+!v1/run-series.sh
+
+!v1/run-preview.sh
+!v1/stop-preview.sh
+# Rust processor build output and local SQLite data
+!v2-rust/*.sh
+v2-rust/target/
+v2-rust/data/*.sqlite*
+v2-rust/data/processing.ok
+v2-rust/data/processing.progress
+v2-rust/data/*.log
+v2-rust/data/*.pid
+v2-rust/data/rust-audit.tsv
+v2-rust/data/snapshot-parity.txt

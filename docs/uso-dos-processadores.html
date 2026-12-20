@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hard English — Guia de uso dos processadores</title>
+<style>
+:root{color-scheme:light;--ink:#17212b;--muted:#586674;--line:#dce3e9;--paper:#fff;--bg:#f3f6f8;--accent:#245b83;--warn:#fff5df}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:36px 22px 70px}header{padding:30px;background:#172b3b;color:white;border-radius:14px}
+header p{color:#d7e2ea;margin-bottom:0}.eyebrow{text-transform:uppercase;letter-spacing:.12em;font-size:.75rem;color:#a9c5d9}
+h1{font-size:2rem;line-height:1.2;margin:.35rem 0}h2{font-size:1.45rem;margin:2.4rem 0 .7rem;border-bottom:1px solid var(--line);padding-bottom:.4rem}
+h3{font-size:1.08rem;margin:1.5rem 0 .4rem}p{margin:.65rem 0}a{color:var(--accent)}code,pre{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+code{background:#eaf0f4;padding:.12rem .32rem;border-radius:4px;font-size:.92em}pre{background:#111d27;color:#e7eff5;padding:16px 18px;border-radius:9px;overflow:auto;line-height:1.5;font-size:.9rem}
+section,.panel{background:var(--paper);border:1px solid var(--line);border-radius:11px;padding:20px;margin:16px 0}
+nav{display:flex;flex-wrap:wrap;gap:9px;margin:18px 0}nav a{background:white;border:1px solid var(--line);border-radius:20px;padding:6px 12px;text-decoration:none;font-size:.9rem}
+.tag{display:inline-block;border:1px solid #b9cbd8;border-radius:5px;padding:2px 7px;font-size:.78rem;color:#34566e}
+.note{background:var(--warn);border-left:4px solid #bd8a28;padding:12px 15px;border-radius:5px;margin:14px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+ul,ol{padding-left:1.35rem}li{margin:.35rem 0}.muted{color:var(--muted)}
+table{width:100%;border-collapse:collapse;margin:12px 0}th,td{text-align:left;padding:9px;border-bottom:1px solid var(--line);vertical-align:top}th{background:#f5f8fa}
+footer{color:var(--muted);font-size:.88rem;margin-top:30px}
+@media(max-width:650px){main{padding:16px 12px 40px}header{padding:22px}h1{font-size:1.6rem}section,.panel{padding:15px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="eyebrow">Hard English · documentação operacional</div>
+<h1>Guia de uso dos processadores do corpus</h1>
+<p>Como executar, retomar, auditar e consultar as duas implementações atuais: PHP/MySQL (v1) e Rust/SQLite (v2-rust).</p>
+</header>
+
+<nav>
+<a href="#visao-geral">Visão geral</a><a href="#preparacao">Preparação</a><a href="#php">PHP / MySQL</a><a href="#rust">Rust / SQLite</a><a href="#consulta">Interfaces</a><a href="#dados">Dados e segurança</a><a href="#limites">Limites</a><a href="#proxima">Próxima etapa</a>
+</nav>
+
+<section id="visao-geral">
+<h2>1. Visão geral</h2>
+<p>As duas versões processam o mesmo conjunto de roteiros e aplicam as mesmas regras de extração, tokenização, janelas de palavras e indicadores fonéticos. A diferença está na implementação e no armazenamento.</p>
+<div class="grid">
+<div class="panel"><span class="tag">v1</span><h3>PHP 5.4.45 + MySQL</h3><p>Processador PHP executado no container Docker <code>thp-web</code>, conectado ao MySQL <code>thp-db</code>. Grava nas tabelas próprias <code>he_*</code>.</p><p><strong>Uso:</strong> referência funcional ligada ao banco MySQL existente.</p></div>
+<div class="panel"><span class="tag">v2-rust</span><h3>Rust + SQLite</h3><p>Processador nativo compilado em modo release. Grava em um banco SQLite local e tem uma interface PHP própria para consulta.</p><p><strong>Uso:</strong> implementação paralela, independente do banco MySQL.</p></div>
+</div>
+<table>
+<thead><tr><th>Característica</th><th>v1</th><th>v2-rust</th></tr></thead>
+<tbody>
+<tr><td>Implementação</td><td>PHP 5.4.45</td><td>Rust</td></tr>
+<tr><td>Armazenamento</td><td>MySQL / tabelas <code>he_*</code></td><td><code>v2-rust/data/series.sqlite</code></td></tr>
+<tr><td>Retomada</td><td>Por roteiro confirmado</td><td>Por roteiro confirmado</td></tr>
+<tr><td>Execução parcial</td><td><code>--limit=N</code></td><td><code>--limit=N</code></td></tr>
+<tr><td>Auditoria sem gravar</td><td>Não há modo equivalente documentado</td><td><code>--audit</code></td></tr>
+<tr><td>Interface web</td><td><code>v1/preview.php</code></td><td><code>v2-rust/preview.php</code></td></tr>
+</tbody>
+</table>
+<div class="note"><strong>Importante:</strong> v2-rust não altera os arquivos de v1 nem o banco MySQL. Os bancos são independentes.</div>
+</section>
+
+<section id="preparacao">
+<h2>2. Preparação do ambiente</h2>
+<p>Execute os comandos a partir da raiz do repositório <code>detect-structure-language</code>.</p>
+<pre>cd /home/pamy/Documentos/roomboy-project/roomboy/project/hard_english/detect-structure-language</pre>
+<h3>Dependências da v1</h3>
+<ul>
+<li>Docker em execução.</li>
+<li>Imagem <code>thp-web:5.4.45</code>.</li>
+<li>Containers <code>thp-web</code> e <code>thp-db</code> ativos e conectados a uma rede Docker em comum.</li>
+<li>Arquivo local <code>.env</code> com as credenciais e parâmetros de conexão do MySQL.</li>
+</ul>
+<h3>Configuração do MySQL</h3>
+<p>O repositório contém <code>.env.example</code> como modelo. Crie sua cópia local e preencha os valores reais:</p>
+<pre>cp .env.example .env
+nano .env</pre>
+<p>Variáveis utilizadas:</p>
+<pre>DB_HOST=thp-db
+DB_USER=seu_usuario
+DB_PASSWORD=sua_senha
+DB_NAME=thp_wordpress</pre>
+<p>O arquivo <code>.env</code> é local e não deve ser enviado ao Git. A conta utilizada precisa ter permissão para criar e modificar as tabelas <code>he_snapshot</code>, <code>he_corpus_sources</code> e <code>he_snapshot_global</code> no banco indicado.</p>
+<h3>Dependências da v2-rust</h3>
+<ul>
+<li>Rust e Cargo.</li>
+<li>GCC e ferramentas de compilação.</li>
+<li>Bibliotecas de desenvolvimento libxml2 e libclang, necessárias à dependência de parsing HTML/bindgen.</li>
+<li>PHP CLI com PDO SQLite, para executar a interface web.</li>
+</ul>
+<p>Em Ubuntu, os nomes usuais dos pacotes são:</p>
+<pre>sudo apt install build-essential pkg-config libxml2-dev libclang-dev clang php-cli php-sqlite3</pre>
+<p>Instale Rust/Cargo pelo método já utilizado no ambiente. O script <code>v2-rust/run.sh</code> calcula o diretório de includes do GCC e o fornece ao bindgen durante a compilação.</p>
+</section>
+
+<section id="php">
+<h2>3. Processador PHP / MySQL — v1</h2>
+<h3>Processamento completo do zero</h3>
+<pre>bash v1/run-series.sh --reset</pre>
+<p><code>--reset</code> apaga os registros das séries Friends e How I Met Your Mother nas tabelas de trabalho da v1 e reprocessa o corpus. Não é um reset do banco inteiro: não remove tabelas do WordPress nem dados de outras séries.</p>
+<h3>Processamento em lotes</h3>
+<pre># Começar do zero e processar até 25 fontes
+bash v1/run-series.sh --reset --limit=25
+
+# Continuar com o próximo lote de até 25 fontes
+bash v1/run-series.sh --limit=25</pre>
+<p>Sem <code>--reset</code>, o processador consulta <code>he_corpus_sources</code> e pula os roteiros já confirmados. Cada roteiro é processado dentro de sua própria transação. Se houver falha, os roteiros confirmados permanecem gravados e a execução pode ser retomada.</p>
+<p>O script mantém o shell do container aberto ao terminar. Digite <code>exit</code> para retornar ao terminal do host.</p>
+<h3>Fontes consideradas</h3>
+<ul>
+<li><strong>Friends:</strong> arquivos HTML canônicos em <code>v0/series/friends/</code>, com nomes no padrão <code>NNNN.html</code> ou <code>NNNN-NNNN.html</code>.</li>
+<li><strong>How I Met Your Mother:</strong> arquivos <code>*-annotated.txt</code> em <code>v0/series/how/</code>.</li>
+<li>As legendas da primeira temporada de Friends e arquivos ZIP não entram neste pipeline.</li>
+</ul>
+<p>O conjunto esperado é de 227 roteiros de Friends e 104 arquivos de HIMYM, totalizando 331 fontes.</p>
+<h3>Resultado e estado</h3>
+<p>Ao concluir todas as fontes, o processador atualiza a visão global e cria <code>v1/data/processing.ok</code>. A ausência desse marcador indica que o conjunto ainda não foi finalizado integralmente pelo processador.</p>
+</section>
+
+<section id="rust">
+<h2>4. Processador Rust / SQLite — v2-rust</h2>
+<h3>Biblioteca de análise</h3>
+<p>A análise das sequências foi abstraída em uma biblioteca Rust independente do processador, localizada em <code>v2-rust/src/lib.rs</code>. A API pública <code>analyze_words(&amp;[String])</code> recebe uma coleção de palavras já tokenizadas e retorna um resultado <code>StructureAnalysis</code> com os indicadores encontrados nas fronteiras entre palavras.</p>
+<p>Nesta primeira versão, cada fronteira considera somente a última letra da palavra anterior e a primeira letra da palavra seguinte. A correspondência entre grafia e som também está encapsulada na biblioteca. As regras são heurísticas provisórias: ainda não representam todos os valores fonéticos de letras como <em>w</em> e combinações como <em>th</em>, nem substituem transcrição fonética ou análise do áudio.</p>
+<p>O executável em <code>src/main.rs</code> mantém as responsabilidades de descobrir fontes, extrair diálogos, tokenizar, gerar janelas de 3–5 palavras e persistir agregados no SQLite. Ele chama a biblioteca, mas não contém as regras internas de análise.</p>
+<h3>Testes da biblioteca e do processador</h3>
+<pre>BINDGEN_EXTRA_CLANG_ARGS="-I$(gcc -print-file-name=include)" cargo test --manifest-path v2-rust/Cargo.toml</pre>
+<p>Os testes da biblioteca ficam em <code>src/lib.rs</code>; os testes de parser e tokenização ficam em <code>src/main.rs</code>. A biblioteca pode evoluir suas regras e ampliar sua cobertura de testes sem acoplar essas mudanças ao parser ou ao banco de dados.</p>
+<h3>Processamento completo</h3>
+<pre>bash v2-rust/run.sh</pre>
+<p>O script compila a versão release e executa o binário. Na primeira execução, a compilação é feita antes do processamento; nas seguintes, o Cargo reaproveita o que já estiver compilado quando não houver mudanças.</p>
+<h3>Reconstruir o banco do zero</h3>
+<pre>bash v2-rust/run.sh --reset</pre>
+<p>O reset remove os registros de Friends e HIMYM do SQLite local e reprocessa as fontes. Não afeta o banco MySQL da v1.</p>
+<h3>Executar em lotes</h3>
+<pre># Iniciar do zero, processando até 25 fontes
+bash v2-rust/run.sh --reset --limit=25
+
+# Continuar com até 25 fontes pendentes
+bash v2-rust/run.sh --limit=25</pre>
+<p>Fontes já registradas são ignoradas. Cada roteiro é confirmado em uma transação SQLite própria.</p>
+<h3>Auditar sem gravar</h3>
+<pre>bash v2-rust/run.sh --audit</pre>
+<p>O modo <code>--audit</code> percorre as fontes e imprime série, arquivo, unidades, tokens e janelas. Ele não executa a carga no banco. É útil para conferir o parser e as métricas de entrada sem reconstruir o resultado armazenado.</p>
+<h3>Arquivos gerados</h3>
+<ul>
+<li><code>v2-rust/data/series.sqlite</code> — banco de dados do processamento.</li>
+<li><code>v2-rust/data/processing.ok</code> — marcador de conclusão integral.</li>
+<li><code>v2-rust/target/release/hard-english-processor</code> — binário compilado.</li>
+</ul>
+<p>Esses arquivos de dados e compilação são locais e estão excluídos do Git.</p>
+</section>
+
+<section id="consulta">
+<h2>5. Interfaces web de consulta</h2>
+<h3>Interface Rust / SQLite</h3>
+<pre># Iniciar
+bash v2-rust/start-preview.sh</pre>
+<p>Abrir no navegador: <a href="http://127.0.0.1:8084/preview.php">http://127.0.0.1:8084/preview.php</a></p>
+<p>A interface apresenta métricas gerais, famílias fonéticas, lista de fontes e até 100 sequências conforme os filtros. É possível filtrar por série, tamanho da janela, quantidade mínima de indicadores e ordenação.</p>
+<pre># Encerrar
+bash v2-rust/stop-preview.sh</pre>
+<p>O iniciador registra PID e log em <code>v2-rust/data/</code>. Se a porta 8084 já estiver ocupada por outro processo, o script informa o conflito em vez de iniciar outro servidor.</p>
+<h3>Interface PHP / MySQL</h3>
+<p>A versão v1 também possui <code>v1/preview.php</code>, que consulta as tabelas MySQL da v1. Ela requer que o PHP que atende a página tenha acesso ao mesmo banco e às credenciais configuradas. A inicialização do servidor web depende de como o PHP/MySQL está exposto no ambiente Docker; não se deve presumir que o PHP CLI do host consiga resolver o hostname interno <code>thp-db</code>.</p>
+</section>
+
+<section id="dados">
+<h2>6. O que os dados representam</h2>
+<p>Os processadores dividem cada unidade de diálogo em janelas contíguas de 3, 4 e 5 palavras. Exemplo: a frase <em>“I think you know”</em> gera janelas de três palavras como <code>i think you</code> e <code>think you know</code>, além da janela de quatro palavras.</p>
+<p>As sequências são normalizadas e agregadas. O contador <code>occurrences</code> registra quantas vezes cada sequência apareceu; <code>family</code> indica o tamanho da janela (3, 4 ou 5).</p>
+<p>Os seis indicadores booleanos representam candidatos de contato fonético entre palavras:</p>
+<ul>
+<li><code>phonetic_cc_identical</code> — consoantes de contato com grafia idêntica.</li>
+<li><code>phonetic_cc_same_sound</code> — mesmo som consonantal com grafias diferentes.</li>
+<li><code>phonetic_cc_similar</code> — sons consonantais semelhantes.</li>
+<li><code>phonetic_affricate_exception</code> — exceções envolvendo africadas /tʃ/ e /dʒ/.</li>
+<li><code>phonetic_consonant_vowel</code> — contato consoante + vogal.</li>
+<li><code>phonetic_vowel_vowel</code> — contato vogal + vogal.</li>
+</ul>
+<p><code>phonetics</code> é a soma dos indicadores distintos ativos para a sequência. Não é uma nota de dificuldade e não representa a quantidade total de ocorrências fonéticas.</p>
+<h3>Tabelas da v1</h3>
+<ul><li><code>he_snapshot</code> — sequências agregadas por série.</li><li><code>he_corpus_sources</code> — métricas de cada roteiro processado.</li><li><code>he_snapshot_global</code> — agregação entre as séries.</li></ul>
+<h3>Tabelas da v2-rust</h3>
+<ul><li><code>snapshot</code> — sequências agregadas por série.</li><li><code>corpus_sources</code> — métricas de cada roteiro.</li><li><code>snapshot_global</code> — agregação global usada pelo preview.</li></ul>
+</section>
+
+<section id="limites">
+<h2>7. Limites conhecidos</h2>
+<ul>
+<li>Uma janela de palavras é uma sequência observada no corpus, não uma estrutura linguística abstrata.</li>
+<li>A biblioteca atual analisa somente a última letra da palavra anterior e a primeira letra da palavra seguinte; essa simplificação é temporária.</li>
+<li>A correspondência grafia/som está encapsulada na biblioteca, mas ainda usa heurísticas ortográficas. Uma análise de fonemas e variações como os valores de <em>w</em> e <em>th</em> é evolução futura.</li>
+<li>Os indicadores fonéticos são heurísticas derivadas da grafia e de exceções lexicais. Não substituem transcrição fonética nem análise do áudio.</li>
+<li>Pronúncia variável, sotaques, homógrafos e irregularidades ortográficas podem gerar falsos positivos e falsos negativos.</li>
+<li>A segmentação respeita as unidades de diálogo extraídas dos arquivos; as janelas não atravessam automaticamente o limite entre falas.</li>
+<li>As prioridades pedagógicas e a exposição adaptativa do aluno ainda não são calculadas por esses processadores.</li>
+</ul>
+</section>
+
+<section id="proxima">
+<h2>8. Próxima etapa: benchmark controlado</h2>
+<p>Com as duas implementações disponíveis, a próxima etapa proposta é medir separadamente o efeito da linguagem, do banco e da estratégia de gravação. O tempo de 47,5 segundos da v2-rust é uma medição real desta máquina, mas não existe ainda uma medição equivalente da v1 que permita calcular um speedup confiável.</p>
+<p>O benchmark deve usar uma cópia isolada dos dados e manter o trabalho equivalente entre execuções. As dimensões a comparar são:</p>
+<table><thead><tr><th>Variante</th><th>Linguagem</th><th>Banco</th></tr></thead><tbody>
+<tr><td>A</td><td>PHP</td><td>MySQL</td></tr><tr><td>B</td><td>PHP</td><td>SQLite</td></tr><tr><td>C</td><td>Rust</td><td>MySQL</td></tr><tr><td>D</td><td>Rust</td><td>SQLite</td></tr>
+</tbody></table>
+<p>Antes de interpretar os resultados, é necessário igualar parser, tokenização, algoritmo, agregação em memória, tamanho das transações e criação de índices. Também convém medir separadamente leitura/parse, tokenização e geração de janelas, agregação, escrita e indexação final. A compilação Rust deve ficar fora do tempo de execução do processador.</p>
+<div class="note"><strong>Estado:</strong> o benchmark ainda não foi implementado. Esta seção registra o desenho da próxima etapa; não indica que as quatro variantes já existam.</div>
+</section>
+
+<footer>
+<p>Documento de uso do repositório <code>detect-structure-language</code>. As instruções refletem os scripts atuais em <code>v1/</code> e <code>v2-rust/</code>. Atualize esta página quando comandos ou dependências forem alterados.</p>
+</footer>
+</main>
+</body>
+</html>
