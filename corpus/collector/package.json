@@ -1,0 +1,8 @@
+{
+  "name": "hard-english-subtitle-collector",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Projeto separado para futura descoberta de legendas com Playwright",
+  "scripts": { "start": "node src/index.js" },
+  "dependencies": { "playwright": "latest" }
+}

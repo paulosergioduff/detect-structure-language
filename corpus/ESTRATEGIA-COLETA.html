@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Estratégia de coleta de legendas do Hard English: múltiplas fontes, deduplicação e proteção dos provedores.">
+<title>Hard English — Estratégia sustentável de coleta de legendas</title>
+<style>
+:root{color-scheme:light dark;--bg:#101820;--panel:#192630;--text:#e9f0f4;--muted:#a9bac5;--line:#344854;--accent:#78c7b5;--warn:#e5bd75}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:1080px;margin:auto;padding:40px 24px 80px}header{padding:42px 0 28px;border-bottom:1px solid var(--line)}
+.eyebrow{color:var(--accent);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:.78rem}
+h1{font-size:clamp(2rem,5vw,3.4rem);line-height:1.08;max-width:850px;margin:.45rem 0 1rem}
+h2{font-size:1.65rem;margin:2.6rem 0 .7rem}h3{font-size:1.12rem;margin:1.4rem 0 .4rem}
+p{margin:.65rem 0;color:var(--muted)}strong{color:var(--text)}a{color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:26px 0}
+.metric,.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.metric b{display:block;font-size:2rem;color:var(--accent);line-height:1.2}.metric span{color:var(--muted);font-size:.9rem}
+table{width:100%;border-collapse:collapse;margin:16px 0 24px;font-size:.94rem}
+th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--accent);font-weight:700}td{color:var(--muted)}
+code{background:#263844;padding:.12rem .35rem;border-radius:5px;color:#d9f3eb}
+.callout{border-left:3px solid var(--accent);padding:12px 16px;background:var(--panel);border-radius:0 10px 10px 0;margin:18px 0}
+.warning{border-left-color:var(--warn)}ol,ul{color:var(--muted);padding-left:1.4rem}li{margin:.42rem 0}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:18px 0}
+.flow div{border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--panel)}
+.flow b{display:block;color:var(--accent)}footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--line);font-size:.86rem;color:var(--muted)}
+small{color:var(--muted)}@media(max-width:600px){main{padding:22px 16px 60px}table{font-size:.84rem}th,td{padding:8px 6px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="eyebrow">Hard English · Corpus · Operação</div>
+<h1>Coleta de legendas em escala, sem pressionar os provedores</h1>
+<p>Estratégia consolidada a partir das execuções reais de dezembro de 2026. O objetivo é ampliar a cobertura do corpus com boa taxa de aproveitamento, evitando requisições repetidas, concorrência desnecessária e insistência após sinais de limitação.</p>
+<p><strong>Atualizado em 21/12/2026.</strong> Os números abaixo refletem o catálogo local no momento da documentação.</p>
+</header>
+
+<section class="grid" aria-label="Indicadores atuais">
+<div class="metric"><b>79,5%</b><span>Cobertura: 3.249 de 4.086 episódios</span></div>
+<div class="metric"><b>4.830</b><span>Arquivos únicos por SHA-256</span></div>
+<div class="metric"><b>4.860</b><span>Descobertas de três provedores</span></div>
+<div class="metric"><b>16</b><span>Séries catalogadas · 4.086 episódios</span></div>
+</section>
+
+<h2>1. O que aprendemos na prática</h2>
+<p>A coleta em lote funciona melhor quando se alternam métodos adequados à forma como cada provedor entrega os arquivos. Pacotes completos reduzem o número de operações quando estão disponíveis; APIs são melhores para localizar lacunas; downloads individuais devem ser a etapa de complemento, não a primeira opção.</p>
+<table>
+<thead><tr><th>Fonte</th><th>Descobertas</th><th>Episódios distintos</th><th>Aprendizado operacional</th></tr></thead>
+<tbody>
+<tr><td>TVSubtitles</td><td>3.400</td><td>2.862</td><td>Pacotes por temporada via navegador; Friends S01–S10 gerou 235 arquivos associados, sem arquivos sem associação.</td></tr>
+<tr><td>SUBDL</td><td>1.074</td><td>1.039</td><td>API oficial; pacotes de temporada e complemento individual. A fila parou diante de HTTP 429.</td></tr>
+<tr><td>Wyzie</td><td>386</td><td>386</td><td>API agregadora; coleta de episódios pendentes. O teto local de créditos impediu avançar além da margem definida.</td></tr>
+</tbody>
+</table>
+<div class="callout"><strong>Interpretação:</strong> 4.860 descobertas não significam 4.860 arquivos distintos. O catálogo tem 4.830 assets porque o mesmo conteúdo binário pode aparecer em mais de uma fonte. O SHA-256 evita armazenar cópias idênticas.</div>
+
+<h2>2. Arquitetura de coleta</h2>
+<div class="flow">
+<div><b>1 · Inventário</b><small>TVmaze fornece séries e episódios; o SQLite é a referência local.</small></div>
+<div><b>2 · Lacunas</b><small>Selecionar apenas episódios sem asset associado.</small></div>
+<div><b>3 · Fonte adequada</b><small>Pacote de temporada primeiro; API e episódio individual para completar.</small></div>
+<div><b>4 · Importação</b><small>Validar, mapear episódio, registrar proveniência e calcular SHA-256.</small></div>
+<div><b>5 · Auditoria</b><small>Atualizar cobertura, limites, ledger e histórico por provedor.</small></div>
+</div>
+<p>O catálogo tem 4.086 episódios. A cobertura é calculada por <em>episódios distintos com pelo menos um asset</em>, não pelo número de arquivos, descobertas ou releases.</p>
+
+<h2>3. Fontes e métodos</h2>
+<h3>TVmaze — inventário, não provedor de legendas</h3>
+<ul>
+<li>Usar a API pública para identificar séries e importar episódios, incluindo especiais.</li>
+<li>Manter IDs estáveis e códigos internos de série/episódio.</li>
+<li>Sincronização idempotente: repetir a sincronização não deve duplicar episódios.</li>
+</ul>
+<h3>TVSubtitles — pacotes por temporada</h3>
+<ul>
+<li>Usar Playwright apenas para a navegação e o download normal permitido pelo site; o navegador é um adaptador, não um mecanismo para contornar controles.</li>
+<li>Uma visita por temporada. Se o ZIP já existir localmente, importar o pacote existente sem visitar novamente a fonte.</li>
+<li>Entre visitas efetivas ao provedor, aguardar intervalo aleatório conservador de 1 minuto + 1–59 segundos ou 2 minutos + 1–59 segundos (61–179 segundos).</li>
+<li>Interromper a fila ao receber HTTP 429/503 ou outro sinal de indisponibilidade; não insistir nem automatizar tentativas repetidas.</li>
+<li>Importar cada temporada antes de seguir, preservando a URL e o identificador de origem.</li>
+</ul>
+<h3>SUBDL — API oficial, temporada e episódio</h3>
+<ul>
+<li>Preferir pacotes completos de temporada em inglês quando existirem e puderem ser associados corretamente.</li>
+<li>Consultar episódios individuais somente para lacunas restantes.</li>
+<li>Limites locais atuais: 2.000 consultas/dia UTC e 250 downloads/dia; pausa mínima de 10 segundos entre requisições HTTP nas rotinas individuais e entre temporadas na rotina de pacotes.</li>
+<li>Registrar cada tentativa no ledger antes da requisição. Uma tentativa registrada não é repetida automaticamente, inclusive em caso de falha ou ausência de resultado.</li>
+<li>HTTP 429/503 encerra a fila. Registrar e respeitar <code>Retry-After</code>; não tentar novamente durante a janela indicada nem trocar de rota para contornar a limitação.</li>
+</ul>
+<h3>Wyzie — API agregadora para lacunas</h3>
+<ul>
+<li>Usar a API de temporada informando somente episódios que ainda não possuem legenda.</li>
+<li>Pausa mínima de 10 segundos entre requisições HTTP.</li>
+<li>Teto local conservador de 800 créditos por dia UTC, abaixo do limite gratuito documentado de 1.000.</li>
+<li>Contabilizar busca e download separadamente conforme o custo informado; reservar a operação no ledger antes de chamar a API.</li>
+<li>Não repetir automaticamente buscas, downloads, falhas HTTP 403 ou respostas <code>pending</code>. HTTP 429/503 interrompe a fila.</li>
+</ul>
+<h3>OpenSubtitles — integração futura</h3>
+<p>É candidato para um adaptador API-first, usando a API REST oficial, credenciais e User-Agent exigidos pelo serviço. Não é contado nos resultados atuais e não deve ser tratado como fonte operacional até que o adaptador, os limites e os termos sejam validados. A antiga API XML-RPC não deve ser usada.</p>
+<h3>Addic7ed — em espera</h3>
+<p>Não automatizar enquanto não houver confirmação de API pública, permissão e condições de uso aplicáveis. Não substituir essa validação por scraping.</p>
+
+<h2>4. Política comum de proteção dos provedores</h2>
+<ol>
+<li><strong>Sequencial por provedor:</strong> não abrir rajadas paralelas de requisições. Aumentar throughput não é objetivo quando eleva a carga externa.</li>
+<li><strong>Uma tentativa por chave:</strong> registrar antes de enviar. A chave deve identificar o episódio, a operação e o resultado/URL quando aplicável.</li>
+<li><strong>Respeitar limites explícitos:</strong> limites do serviço prevalecem sobre os limites locais. O teto local deve permanecer abaixo do teto gratuito sempre que conhecido.</li>
+<li><strong>429 e 503 são sinais de parada:</strong> guardar status e <code>Retry-After</code>, encerrar a fila e aguardar intervenção/tempo adequado. Nunca contornar com IP, sessão, conta ou endpoint alternativo.</li>
+<li><strong>403 não é convite para insistir:</strong> registrar e não repetir a mesma operação. Não tentar contornar autorização.</li>
+<li><strong>Sem retry cego:</strong> falha, timeout, resposta pendente ou resultado vazio ficam registrados. Uma eventual nova tentativa exige decisão explícita e respeito às regras do provedor, não repetição automática.</li>
+<li><strong>Sem desperdício local:</strong> reutilizar arquivos existentes, validar ZIP/conteúdo e deduplicar por SHA-256 antes de persistir.</li>
+<li><strong>Credenciais fora do Git:</strong> chaves, tokens, cookies, sessões, ledgers de uso e arquivos baixados permanecem locais e ignorados pelo repositório.</li>
+</ol>
+<div class="callout warning"><strong>Importante:</strong> o intervalo entre temporadas não é autorização para exceder limites por minuto/dia do serviço. Se o provedor publicar uma janela maior, prevalece a janela publicada.</div>
+
+<h2>5. Ordem recomendada para cada ciclo</h2>
+<ol>
+<li>Sincronizar o catálogo e recalcular episódios sem asset.</li>
+<li>Executar prévias <code>--dry-run</code> e verificar contadores/ledgers antes de qualquer coleta.</li>
+<li>Para uma série com pacotes completos disponíveis, usar primeiro a fonte de pacotes e importar temporada a temporada.</li>
+<li>Consultar SUBDL para temporadas/episódios que continuem sem cobertura, mantendo os limites diários.</li>
+<li>Usar Wyzie como complemento para o conjunto restante, com teto de 800 créditos/dia e ledger próprio.</li>
+<li>Não repetir requisições já registradas só porque outra fonte também não encontrou resultado. A fonte seguinte pode ser consultada uma vez, com sua própria chave de operação e dentro de seus limites.</li>
+<li>Ao final, comparar a cobertura por episódio, a quantidade de assets únicos, descobertas por provedor, falhas e créditos consumidos.</li>
+</ol>
+
+<h2>6. Deduplicação e integridade do corpus</h2>
+<ul>
+<li><code>series_code</code> e <code>episode_code</code> identificam entidades internas, independentemente do provedor.</li>
+<li><code>UNIQUE(provider, provider_result_id)</code> evita registrar duas vezes o mesmo resultado de um provedor.</li>
+<li><code>subtitle_assets.sha256 UNIQUE</code> impede armazenar duas vezes o mesmo conteúdo binário.</li>
+<li><code>episode_subtitle_assets</code> liga o asset aos episódios; <code>subtitle_discoveries</code> mantém a proveniência de cada fonte.</li>
+<li>Nome de release semelhante não prova duplicidade. O hash só prova identidade byte a byte; arquivos com codificação ou formatação diferentes podem continuar com hashes diferentes.</li>
+<li>Resultados ambíguos não devem ser associados automaticamente. É preferível manter uma lacuna a contaminar o corpus com legenda do episódio errado.</li>
+</ul>
+
+<h2>7. O que os resultados demonstram — e o que ainda falta</h2>
+<table>
+<thead><tr><th>Comprovado</th><th>Ainda não comprovado / próximo trabalho</th></tr></thead>
+<tbody>
+<tr><td>16 séries e 4.086 episódios catalogados; 3.249 episódios com pelo menos um asset (79,5%).</td><td>Que as legendas estejam sincronizadas, completas e semanticamente corretas. Cobertura não equivale a qualidade.</td></tr>
+<tr><td>TVSubtitles: 10 temporadas de Friends processadas, com 235 arquivos associados.</td><td>Disponibilidade uniforme de pacotes em todas as séries e temporadas.</td></tr>
+<tr><td>SUBDL: 1.074 descobertas e parada observada por HTTP 429.</td><td>Que o limite de 2.000 consultas/250 downloads seja sempre seguro em todos os cenários; os limites publicados podem mudar.</td></tr>
+<tr><td>Wyzie: 386 descobertas; teto local de 800 créditos impediu exceder a margem definida.</td><td>Que respostas pendentes ou falhas possam ser recuperadas sem nova tentativa explicitamente autorizada.</td></tr>
+<tr><td>Deduplicação global por SHA-256 e ledger para impedir repetição automática.</td><td>Um orquestrador único com fila global, orçamento por provedor e estado consolidado entre adaptadores.</td></tr>
+</tbody>
+</table>
+
+<h2>8. Evolução técnica recomendada</h2>
+<p>A estratégia atual já combina scripts e ledgers separados. O próximo passo de engenharia é consolidar a coordenação sem aumentar a frequência de acesso:</p>
+<ul>
+<li>Definir um contrato comum de adaptador: <code>discover</code>, <code>download</code>, <code>limits</code> e <code>provenance</code>.</li>
+<li>Manter um agendador serial que escolha a fonte por episódio/temporada, controle orçamento diário e impeça concorrência acidental.</li>
+<li>Centralizar o registro de tentativas, estados terminais, <code>Retry-After</code> e cooldown por provedor.</li>
+<li>Separar claramente “não encontrado”, “pendente”, “bloqueado”, “falhou” e “baixado/importado”.</li>
+<li>Preservar a opção de interromper e retomar sem refazer chamadas já realizadas.</li>
+<li>Adicionar validação de sincronização/qualidade como etapa separada da simples cobertura.</li>
+</ul>
+<div class="callout"><strong>Critério de sucesso:</strong> aumentar a quantidade de episódios corretamente cobertos por requisição útil, não maximizar requisições por hora. Uma fonte que responde com limite ou bloqueio deve receber menos tráfego, não mais tentativas.</div>
+
+<footer>
+<p>Projeto Hard English · <code>corpus/collector</code> · Estratégia baseada no catálogo e nos logs locais em 21/12/2026.</p>
+<p>Referências técnicas: <a href="https://www.tvmaze.com/api">TVmaze API</a> · <a href="https://subdl.com/api-doc/">SUBDL API</a> · <a href="https://subdl.com/terms">SUBDL Terms</a> · <a href="https://docs.wyzie.io/subs/intro">Wyzie API</a> · <a href="https://docs.wyzie.io/subs/sources">Wyzie sources</a> · <a href="https://sub.wyzie.io/legal/terms">Wyzie Terms</a> · <a href="https://opensubtitles.stoplight.io/docs/opensubtitles-api">OpenSubtitles API</a>.</p>
+</footer>
+</main>
+</body>
+</html>

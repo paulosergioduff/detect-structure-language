@@ -28,3 +28,29 @@ v2-rust/data/*.log
 v2-rust/data/*.pid
 v2-rust/data/rust-audit.tsv
 v2-rust/data/snapshot-parity.txt
+
+# Corpus catalog database and scripts
+!corpus/*.sh
+corpus/data/*.sqlite*
+corpus/data/*.sqlite-shm
+corpus/data/*.sqlite-wal
+
+# Playwright local dependencies
+corpus/collector/node_modules/
+
+# Downloaded subtitle archives and extracted files
+corpus/downloads/
+corpus/downloads-subdl/
+corpus/collector/subdl-usage.json
+corpus/collector/subdl-usage.json.tmp
+corpus/collector/*.log
+
+corpus/downloads-subdl-episodes/
+corpus/collector/episode-download-ledger.json
+corpus/collector/episode-download-ledger.json.tmp
+# Wyzie individual episode collector
+corpus/downloads-wyzie-episodes/
+corpus/collector/wyzie-episode-ledger.json
+corpus/collector/wyzie-episode-ledger.json.tmp
+corpus/collector/wyzie-usage.json
+corpus/collector/wyzie-usage.json.tmp
